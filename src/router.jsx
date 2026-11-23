@@ -28,6 +28,8 @@ import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ResetPassword from "./pages/Auth/ResetPassword";
 import Users from "./pages/Users/Users";
 import AuditLogs from "./pages/AuditLogs/AuditLogs";
+import CustomTournaments from "./pages/CustomTournaments/CustomTournaments";
+import CustomTournamentLive from "./pages/CustomTournaments/CustomTournamentLive";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 
@@ -53,6 +55,15 @@ const router = createBrowserRouter([
     {
         path: "/competition/live/:publicCode",
         element: <CompetitionLive />
+    },
+
+    /*
+     * Public Custom Tournament Live Results
+     * Keep outside AppLayout so spectators do not need the authenticated sidebar.
+     */
+    {
+        path: "/custom-live/:publicCode",
+        element: <CustomTournamentLive />
     },
 
 
@@ -105,6 +116,21 @@ const router = createBrowserRouter([
             {
                 path: "quick-score/new",
                 element: <QuickTournament />
+            },
+
+            /*
+             * Custom Tournaments must be declared BEFORE the generic
+             * quick-score/:tournamentId route. Otherwise "custom" is
+             * interpreted as a UUID and sent to Supabase as a tournament ID.
+             */
+            {
+                path: "quick-score/custom",
+                element: <CustomTournaments />
+            },
+
+            {
+                path: "quick-score/custom/:tournamentId",
+                element: <CustomTournaments />
             },
 
             {

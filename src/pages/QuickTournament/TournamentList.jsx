@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 import {
     getActiveTournaments,
@@ -299,6 +299,20 @@ function TournamentList() {
 
             </div>
 
+
+            <div className="card border-0 shadow-sm mb-4">
+                <div className="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <div className="d-flex align-items-center gap-2 mb-1">
+                            <i className="bi bi-calendar2-event text-success fs-4"></i>
+                            <h5 className="mb-0">Custom Tournaments</h5>
+                            <span className="badge bg-success">New</span>
+                        </div>
+                        <p className="text-muted mb-0">Specialised annual tournaments, starting with the Henley Trips 12-team tournament.</p>
+                    </div>
+                    <Link className="btn btn-success" to="/quick-score/custom">Open Custom Tournaments</Link>
+                </div>
+            </div>
 
             {/* Active tournaments */}
 

@@ -1,13 +1,13 @@
 import { QRCodeCanvas } from "qrcode.react";
 
-function QRCodeCard({ publicCode }) {
+function QRCodeCard({ publicCode, livePath = "/live" }) {
 
     if (!publicCode) {
         return null;
     }
 
     const liveUrl =
-        `${window.location.origin}/live/${publicCode}`;
+        `${window.location.origin}${livePath}/${publicCode}`;
 
 
     const handleDownload = () => {
