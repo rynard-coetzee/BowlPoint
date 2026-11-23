@@ -5,3 +5,34 @@
 .ct-live-fixture-team{display:flex;flex-direction:column;min-width:0}
 .ct-live-fixture-team>strong{font-size:.95rem}
 .ct-live-team{align-items:center}
+
+/* Clear visual separator between opponents on live fixture cards. */
+.ct-live-vs{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  margin:2px 0;
+  min-height:25px;
+  color:#64748b;
+  font-size:.72rem;
+  font-weight:900;
+  letter-spacing:.12em;
+}
+.ct-live-vs::before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  border-top:1px solid #e2e8f0;
+}
+.ct-live-vs span{
+  position:relative;
+  z-index:1;
+  background:#fff;
+  border:1px solid #dbe4e9;
+  border-radius:999px;
+  padding:3px 12px;
+}
+.ct-live-score{min-width:22px;text-align:right}
