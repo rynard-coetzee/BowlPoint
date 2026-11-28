@@ -134,6 +134,7 @@ export async function generateHenleyTripsDraw(tournamentId, teams, rinkLabels) {
   if (teams.length !== 12) throw new Error("Henley Trips requires exactly 12 teams.");
   if (!Array.isArray(rinkLabels) || rinkLabels.length < 6) throw new Error("Configure at least six available rinks before generating the draw.");
   if (new Set(rinkLabels).size !== rinkLabels.length) throw new Error("Rink labels must be unique.");
+
   const shuffled = [...teams];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -161,16 +162,75 @@ export async function generateHenleyTripsDraw(tournamentId, teams, rinkLabels) {
     }
   }
 
-  // Allocate six distinct rinks per round, shuffling the available rink pool per round.
-  for (let round = 1; round <= 5; round++) {
-    const available = [...rinkLabels].sort(() => Math.random() - 0.5);
-    const roundMatches = matches.filter(m => m.round_number === round);
-    roundMatches.forEach((match, index) => { match.rink_label = available[index % available.length]; });
-  }
+  // Henley Trips direction sequence: R1 D1, R2 D1, R3 D2, R4 D1, R5 D1.
+  // Each round has six simultaneous fixtures and uses six distinct rink labels.
+  // Minimise same-rink repeats only across R1->R2 and R4->R5.
+  allocateHenleyRinks(matches, rinkLabels);
+
   const { error } = await supabase.from("custom_tournament_matches").insert(matches);
   if (error) throw error;
   await updateCustomTournamentStatus(tournamentId, "drawn");
   return assignments;
+}
+
+function allocateHenleyRinks(matches, rinkLabels) {
+  const rinkPool = rinkLabels.slice(0, 6);
+  const shuffle = values => {
+    const result = [...values];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  };
+  const sortedRound = round => matches.filter(match => match.round_number === round)
+    .sort((a, b) => String(a.section_name).localeCompare(String(b.section_name)) || a.match_number - b.match_number);
+  const teamRinks = (roundMatches, assigned) => {
+    const result = new Map();
+    roundMatches.forEach((match, index) => {
+      result.set(match.team_a_id, assigned[index]);
+      result.set(match.team_b_id, assigned[index]);
+    });
+    return result;
+  };
+  const bestNextRound = (roundMatches, previousRinks) => {
+    let bestScore = Number.POSITIVE_INFINITY;
+    let best = [];
+    for (const candidate of permutationsOfSix(rinkPool)) {
+      let score = 0;
+      roundMatches.forEach((match, index) => {
+        const rink = candidate[index];
+        if (previousRinks.get(match.team_a_id) === rink) score++;
+        if (previousRinks.get(match.team_b_id) === rink) score++;
+      });
+      if (score < bestScore) { bestScore = score; best = [candidate]; }
+      else if (score === bestScore) best.push(candidate);
+    }
+    return best[Math.floor(Math.random() * best.length)];
+  };
+
+  const roundAssignments = {};
+  for (let round = 1; round <= 5; round++) {
+    const roundMatches = sortedRound(round);
+    if (roundMatches.length !== 6) throw new Error(`Round ${round} must contain exactly six fixtures to allocate six rinks.`);
+    if (round === 2) {
+      roundAssignments[round] = bestNextRound(roundMatches, teamRinks(sortedRound(1), roundAssignments[1]));
+    } else if (round === 5) {
+      roundAssignments[round] = bestNextRound(roundMatches, teamRinks(sortedRound(4), roundAssignments[4]));
+    } else {
+      // Rounds 1, 3 and 4 start a new direction sequence.
+      roundAssignments[round] = shuffle(rinkPool);
+    }
+  }
+  const byMatchId = new Map();
+  for (let round = 1; round <= 5; round++) {
+    sortedRound(round).forEach((match, index) => byMatchId.set(match.id || `${round}:${index}`, roundAssignments[round][index]));
+  }
+  // New fixtures do not have IDs until inserted, so also set rink_label on the passed objects.
+  for (let round = 1; round <= 5; round++) {
+    sortedRound(round).forEach((match, index) => { match.rink_label = roundAssignments[round][index]; });
+  }
+  return byMatchId;
 }
 
 export async function createHenleyPlayoffs(tournamentId, matches, teams) {
@@ -204,4 +264,21 @@ export async function createHenleyPlayoffs(tournamentId, matches, teams) {
   const { error } = await supabase.from("custom_tournament_matches").insert(rows);
   if (error) throw error;
   return rows;
+}
+
+
+
+function permutationsOfSix(values) {
+  const result = [];
+  const visit = (prefix, remaining) => {
+    if (!remaining.length) {
+      result.push(prefix);
+      return;
+    }
+    remaining.forEach((value, index) => {
+      visit([...prefix, value], [...remaining.slice(0, index), ...remaining.slice(index + 1)]);
+    });
+  };
+  visit([], [...values]);
+  return result;
 }
